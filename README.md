@@ -13,6 +13,10 @@ uv run --no-project --python 3.13 --with-requirements requirements.txt uvicorn a
 
 Periksa layanan pada http://127.0.0.1:8000/health. Gunakan http://127.0.0.1:8000/docs dan klik **Authorize**. Isi key saja karena Swagger menambahkan awalan Bearer.
 
+## Dokumentasi API
+
+Buka `/docs` pada domain layanan model untuk melihat Swagger dan mencoba request. Klik **Authorize** lalu buka `POST /predict-views-enriched` dan pilih **Try it out**. Spesifikasi yang dapat diimpor ke alat lain tersedia di `/openapi.json`.
+
 ## Menghubungkan NobNob
 
 Isi variabel berikut di .env.local pada repo web NobNob. Jalankan npm run dev di repo web pada terminal terpisah.

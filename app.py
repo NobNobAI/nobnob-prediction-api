@@ -13,7 +13,7 @@ from typing import Optional
 
 import joblib
 import pandas as pd
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Body, Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
@@ -45,6 +45,22 @@ FEATURE_LABELS_ID = {
 }
 
 STATE = {"model": None, "metadata": {}, "safety": None}
+
+
+PREDICTION_EXAMPLE = {
+    "durasi_detik": 30,
+    "jam_upload": 18,
+    "hari_upload": 4,
+    "jumlah_hashtag": 2,
+    "historical_like_rate": 0.04,
+    "historical_comment_rate": 0.005,
+    "historical_share_rate": 0.002,
+}
+
+PREDICTION_ERRORS = {
+    401: {"description": "API key hilang atau salah."},
+    503: {"description": "API key server belum dikonfigurasi atau model belum dimuat."},
+}
 
 
 class PredictViewsRequest(BaseModel):
@@ -111,6 +127,20 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="API Prediksi Views TikTok - Tim A26-CS172",
     version="2.0.0",
+    description=(
+        "API server-to-server untuk memperkirakan tayangan video TikTok dari rencana unggah "
+        "dan rasio interaksi historis. NobNob menggunakan **POST /predict-views-enriched**.\n\n"
+        "### Coba di Swagger\n"
+        "1. Klik **Authorize** dan masukkan nilai API key. Swagger menambahkan awalan Bearer.\n"
+        "2. Buka **POST /predict-views-enriched**, klik **Try it out**, lalu **Execute**.\n"
+        "3. Periksa `estimasi_views` dan `rentang_estimasi`. Angka contoh bersifat ilustratif.\n\n"
+        "Untuk integrasi server, kirim header `Authorization: Bearer <key>`. "
+        "Endpoint `/health` dapat dipanggil tanpa key."
+    ),
+    openapi_tags=[
+        {"name": "Prediksi", "description": "Inferensi dasar dan inferensi dengan analisis tambahan."},
+        {"name": "Model", "description": "Pemeriksaan pemuatan model dan bobot fitur."},
+    ],
     lifespan=lifespan,
 )
 
@@ -140,14 +170,20 @@ def require_prediction_key(
         )
 
 
-@app.get("/health")
+@app.get("/health", tags=["Model"], summary="Periksa apakah model sudah dimuat")
 def health():
     return {
         "status": "ok" if STATE["model"] is not None else "model_missing",
         "model_loaded": STATE["model"] is not None,
     }
 
-@app.get("/feature-importance", dependencies=[Depends(require_prediction_key)])
+@app.get(
+    "/feature-importance",
+    tags=["Model"],
+    summary="Lihat bobot fitur model",
+    dependencies=[Depends(require_prediction_key)],
+    responses=PREDICTION_ERRORS,
+)
 def feature_importance():
     """Mengembalikan bobot variabel global untuk disuntikkan ke sistem LLM Gen AI."""
     meta = STATE["metadata"]
@@ -158,9 +194,18 @@ def feature_importance():
     }
 
 
-@app.post("/predict-views", response_model=PredictViewsResponse, dependencies=[Depends(require_prediction_key)])
-def predict_views(payload: PredictViewsRequest):
-    """Endpoint utama sesuai kontrak ketat Dokumen Spesifikasi (ReactJS -> FastAPI)."""
+@app.post(
+    "/predict-views",
+    tags=["Prediksi"],
+    summary="Hitung estimasi tayangan dasar",
+    response_model=PredictViewsResponse,
+    dependencies=[Depends(require_prediction_key)],
+    responses=PREDICTION_ERRORS,
+)
+def predict_views(payload: PredictViewsRequest = Body(openapi_examples={
+    "konten_kuliner": {"summary": "Rencana unggah video kuliner", "value": PREDICTION_EXAMPLE},
+})):
+    """Kembalikan estimasi tayangan dan margin galat rata-rata absolut (MAE)."""
     model = STATE["model"]
     if model is None:
         raise HTTPException(status_code=503, detail="Model belum dimuat di server.")
@@ -177,9 +222,43 @@ def predict_views(payload: PredictViewsRequest):
     )
 
 
-@app.post("/predict-views-enriched", dependencies=[Depends(require_prediction_key)])
-def predict_views_enriched(payload: PredictViewsEnrichedRequest):
-    """Endpoint tambahan (non-breaking): prediksi + brand safety caption + local factors + konteks LLM."""
+@app.post(
+    "/predict-views-enriched",
+    tags=["Prediksi"],
+    summary="Hitung estimasi dan analisis konten",
+    dependencies=[Depends(require_prediction_key)],
+    responses={
+        **PREDICTION_ERRORS,
+        200: {
+            "description": "Estimasi tayangan, rentang berbasis MAE, fitur yang digunakan, dan analisis konten.",
+            "content": {"application/json": {"example": {
+                "status": "success",
+                "estimasi_views": 290,
+                "mae_margin": "±147",
+                "rentang_estimasi": {"min": 143, "max": 437},
+                "features_used": PREDICTION_EXAMPLE,
+                "factors": {"meningkatkan_views": [], "menurunkan_views": []},
+                "caption_safety": None,
+                "warnings": [],
+                "llm_context": {
+                    "global_feature_importance_pct": {},
+                    "local_factors": {"meningkatkan_views": [], "menurunkan_views": []},
+                    "brand_safe": None,
+                },
+                "model_version": "2.0.0",
+                "input_hash": "0123456789abcdef",
+            }}},
+        },
+    },
+)
+def predict_views_enriched(payload: PredictViewsEnrichedRequest = Body(openapi_examples={
+    "konten_kuliner": {"summary": "Rencana unggah video kuliner", "value": PREDICTION_EXAMPLE},
+})):
+    """Endpoint yang digunakan NobNob. Tambahkan caption untuk pemeriksaan teks.
+
+    Jam menggunakan WIB. Hari menggunakan kode 0 untuk Senin sampai 6 untuk Minggu.
+    Untuk rasio historis, masukkan desimal seperti 0.04 untuk 4%.
+    """
     model = STATE["model"]
     if model is None:
         raise HTTPException(status_code=503, detail="Model belum dimuat di server.")
