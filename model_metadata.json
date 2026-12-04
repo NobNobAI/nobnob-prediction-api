@@ -1,0 +1,101 @@
+{
+  "model_name": "Random Forest Regressor",
+  "version": "20261125-1439",
+  "trained_at": "2026-11-25T14:39:33",
+  "historical_rate_mode": "strict_past",
+  "n_rows_after_cleaning": 23738,
+  "features": [
+    "durasi_detik",
+    "jam_upload",
+    "hari_upload",
+    "jumlah_hashtag",
+    "historical_like_rate",
+    "historical_comment_rate",
+    "historical_share_rate"
+  ],
+  "model_reliable": true,
+  "metrics": {
+    "mae": 147.45,
+    "rmse": 195.57,
+    "r2_score": 0.099,
+    "dummy_median_mae": 150.81,
+    "mae_improvement_vs_dummy_pct": 2.23
+  },
+  "diagnostic_temporal_unseen": {
+    "cutoff_date": "2026-03-23",
+    "n_train": 16616,
+    "n_test_unseen_accounts": 5026,
+    "mae": 154.61,
+    "rmse": 203.99,
+    "r2_score": 0.009,
+    "dummy_mae": 152.42
+  },
+  "mae_margin_int": 147,
+  "feature_importance_pct": {
+    "durasi_detik": 14.03,
+    "jam_upload": 8.92,
+    "hari_upload": 7.01,
+    "jumlah_hashtag": 17.53,
+    "historical_like_rate": 27.1,
+    "historical_comment_rate": 11.97,
+    "historical_share_rate": 13.43
+  },
+  "grouped_feature_importance_pct": {
+    "Historical Share Rate": 13.43,
+    "Jam & Hari Upload": 15.93,
+    "Hist. Comment/Like Rate": 39.07,
+    "Durasi & Hashtag": 31.56
+  },
+  "local_explainer": {
+    "features": [
+      "durasi_detik",
+      "jam_upload",
+      "jumlah_hashtag",
+      "historical_like_rate",
+      "historical_comment_rate",
+      "historical_share_rate"
+    ],
+    "means": [
+      28.426909,
+      14.284939,
+      2.157346,
+      0.055357,
+      0.001877,
+      0.001427
+    ],
+    "stds": [
+      22.442362,
+      5.608,
+      2.38988,
+      0.036877,
+      0.008777,
+      0.014998
+    ],
+    "coefs": [
+      -5.307,
+      1.6828,
+      40.3238,
+      -6.9907,
+      -5.1343,
+      -1.8709
+    ],
+    "weekday_avg_views": {
+      "0": 263.38,
+      "1": 272.62,
+      "2": 265.63,
+      "3": 259.8,
+      "4": 269.06,
+      "5": 255.02,
+      "6": 260.96
+    },
+    "global_avg_views": 263.6
+  },
+  "runtime": {
+    "python": "3.13.16",
+    "scikit_learn": "1.9.1",
+    "xgboost": "3.4.1",
+    "pandas": "2.2.3",
+    "numpy": "2.4.6",
+    "joblib": "1.6.0"
+  }
+}
