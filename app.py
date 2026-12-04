@@ -7,13 +7,15 @@ import hashlib
 import json
 import os
 from contextlib import asynccontextmanager
+from hmac import compare_digest
 from pathlib import Path
 from typing import Optional
 
 import joblib
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from safety import CaptionSafetyAnalyzer
@@ -121,22 +123,31 @@ app.add_middleware(
 )
 
 
+prediction_bearer = HTTPBearer(auto_error=False, scheme_name="Prediction API key")
+
+
+def require_prediction_key(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(prediction_bearer),
+):
+    expected = os.getenv("AI_PREDICTION_API_KEY", "").strip()
+    if not expected:
+        raise HTTPException(status_code=503, detail="Akses API prediksi belum dikonfigurasi.")
+    if not credentials or not compare_digest(credentials.credentials.encode(), expected.encode()):
+        raise HTTPException(
+            status_code=401,
+            detail="API key prediksi tidak valid.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
 @app.get("/health")
 def health():
-    meta = STATE["metadata"]
     return {
         "status": "ok" if STATE["model"] is not None else "model_missing",
         "model_loaded": STATE["model"] is not None,
-        "safety_loaded": STATE["safety"] is not None,
-        "model_name": meta.get("model_name"),
-        "version": meta.get("version"),
-        "model_reliable": meta.get("model_reliable"),
-        "metrics": meta.get("metrics"),
-        "runtime": meta.get("runtime"),
     }
 
-
-@app.get("/feature-importance")
+@app.get("/feature-importance", dependencies=[Depends(require_prediction_key)])
 def feature_importance():
     """Mengembalikan bobot variabel global untuk disuntikkan ke sistem LLM Gen AI."""
     meta = STATE["metadata"]
@@ -147,7 +158,7 @@ def feature_importance():
     }
 
 
-@app.post("/predict-views", response_model=PredictViewsResponse)
+@app.post("/predict-views", response_model=PredictViewsResponse, dependencies=[Depends(require_prediction_key)])
 def predict_views(payload: PredictViewsRequest):
     """Endpoint utama sesuai kontrak ketat Dokumen Spesifikasi (ReactJS -> FastAPI)."""
     model = STATE["model"]
@@ -166,7 +177,7 @@ def predict_views(payload: PredictViewsRequest):
     )
 
 
-@app.post("/predict-views-enriched")
+@app.post("/predict-views-enriched", dependencies=[Depends(require_prediction_key)])
 def predict_views_enriched(payload: PredictViewsEnrichedRequest):
     """Endpoint tambahan (non-breaking): prediksi + brand safety caption + local factors + konteks LLM."""
     model = STATE["model"]
