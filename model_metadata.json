@@ -1,9 +1,9 @@
 {
-  "model_name": "Random Forest Regressor",
-  "version": "20261125-1439",
-  "trained_at": "2026-11-25T14:39:33",
-  "historical_rate_mode": "strict_past",
-  "n_rows_after_cleaning": 23738,
+  "version": "20261205-1441",
+  "model_name": "RandomForest (F2 F1 + caption (TF-IDF/SVD))",
+  "algorithm": "RandomForest",
+  "feature_set": "F2 F1 + caption (TF-IDF/SVD)",
+  "target_mode": "log1p",
   "features": [
     "durasi_detik",
     "jam_upload",
@@ -11,91 +11,84 @@
     "jumlah_hashtag",
     "historical_like_rate",
     "historical_comment_rate",
-    "historical_share_rate"
+    "historical_share_rate",
+    "caption"
   ],
-  "model_reliable": true,
-  "metrics": {
-    "mae": 147.45,
-    "rmse": 195.57,
-    "r2_score": 0.099,
-    "dummy_median_mae": 150.81,
-    "mae_improvement_vs_dummy_pct": 2.23
+  "uses_caption": true,
+  "caption_representation": "TF-IDF + TruncatedSVD dilatih dari nol pada data training (bukan model pretrained)",
+  "history_definition": "Rasio interaksi dari video sebelumnya pada akun yang sama (proksi dari \"original sound - <nama>\"); bila belum ada, memakai rasio global dari seluruh video sebelumnya.",
+  "metrics_test": {
+    "MAE_log": 1.0136057134516656,
+    "Spearman": 0.34242159643504744,
+    "AUC_views_tinggi": 0.7024020540249802,
+    "MAE": 5590.923674465198,
+    "RMSE": 106937.31986824011,
+    "R2": -0.00239855502552877
   },
-  "diagnostic_temporal_unseen": {
-    "cutoff_date": "2026-03-23",
-    "n_train": 16616,
-    "n_test_unseen_accounts": 5026,
-    "mae": 154.61,
-    "rmse": 203.99,
-    "r2_score": 0.009,
-    "dummy_mae": 152.42
+  "metrics_baseline_test": {
+    "MAE_log": 1.0585197269953144,
+    "Spearman": null,
+    "AUC_views_tinggi": 0.5,
+    "MAE": 5608.327451306809,
+    "RMSE": 106950.03574755377,
+    "R2": -0.002636958922303867
   },
-  "mae_margin_int": 147,
-  "feature_importance_pct": {
-    "durasi_detik": 14.03,
-    "jam_upload": 8.92,
-    "hari_upload": 7.01,
-    "jumlah_hashtag": 17.53,
-    "historical_like_rate": 27.1,
-    "historical_comment_rate": 11.97,
-    "historical_share_rate": 13.43
+  "model_reliable_vs_baseline": true,
+  "high_views_threshold": 517.0,
+  "mae_margin_int": 5591,
+  "residual_log_q10": -1.6675292902382501,
+  "residual_log_q90": 1.4643323221310844,
+  "pred_tercile_cuts": [
+    246.70522990354442,
+    351.34944933759726
+  ],
+  "default_historical_rates": {
+    "like": 0.042432273369582885,
+    "comment": 0.0013908115014086655,
+    "share": 0.003432146878036102
   },
-  "grouped_feature_importance_pct": {
-    "Historical Share Rate": 13.43,
-    "Jam & Hari Upload": 15.93,
-    "Hist. Comment/Like Rate": 39.07,
-    "Durasi & Hashtag": 31.56
-  },
-  "local_explainer": {
-    "features": [
-      "durasi_detik",
-      "jam_upload",
-      "jumlah_hashtag",
-      "historical_like_rate",
-      "historical_comment_rate",
-      "historical_share_rate"
-    ],
-    "means": [
-      28.426909,
-      14.284939,
-      2.157346,
-      0.055357,
-      0.001877,
-      0.001427
-    ],
-    "stds": [
-      22.442362,
-      5.608,
-      2.38988,
-      0.036877,
-      0.008777,
-      0.014998
-    ],
-    "coefs": [
-      -5.307,
-      1.6828,
-      40.3238,
-      -6.9907,
-      -5.1343,
-      -1.8709
-    ],
-    "weekday_avg_views": {
-      "0": 263.38,
-      "1": 272.62,
-      "2": 265.63,
-      "3": 259.8,
-      "4": 269.06,
-      "5": 255.02,
-      "6": 260.96
+  "grouped_permutation_importance": [
+    {
+      "Kelompok fitur": "Caption (TF-IDF/SVD)",
+      "Kenaikan MAE_log": 0.06433853038104673,
+      "Std": 0.00156472235024765
     },
-    "global_avg_views": 263.6
-  },
-  "runtime": {
-    "python": "3.13.16",
-    "scikit_learn": "1.9.1",
-    "xgboost": "3.4.1",
+    {
+      "Kelompok fitur": "Durasi & hashtag",
+      "Kenaikan MAE_log": 0.020065915669374233,
+      "Std": 0.0015365461539889398
+    },
+    {
+      "Kelompok fitur": "Histori like rate",
+      "Kenaikan MAE_log": 0.0158921933065586,
+      "Std": 0.0006121940412671054
+    },
+    {
+      "Kelompok fitur": "Histori comment rate",
+      "Kenaikan MAE_log": 0.014594317005959877,
+      "Std": 0.000962884432944659
+    },
+    {
+      "Kelompok fitur": "Histori share rate",
+      "Kenaikan MAE_log": 0.008160047562169703,
+      "Std": 0.0010174432554374245
+    },
+    {
+      "Kelompok fitur": "Jam & hari upload",
+      "Kenaikan MAE_log": 0.0002063460818745977,
+      "Std": 0.00021543036462376306
+    }
+  ],
+  "n_rows": 30000,
+  "split": "kronologis 64% train / 16% validation / 20% test; model final dilatih ulang pada train+validation",
+  "selection_rule": "MAE_log terkecil pada validation",
+  "viral_handling": "video viral dipertahankan (tanpa IQR)",
+  "versions": {
+    "python": "3.13.18",
     "pandas": "2.2.3",
     "numpy": "2.4.6",
+    "sklearn": "1.6.1",
+    "xgboost": "3.4.1",
     "joblib": "1.6.0"
   }
 }

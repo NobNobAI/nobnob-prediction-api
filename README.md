@@ -1,6 +1,8 @@
 # NobNob Prediction API
 
-Layanan FastAPI untuk model prediksi tayangan TikTok yang dipakai NobNob. Repo ini menyimpan API, model terlatih, metadata, pemeriksaan caption, dan notebook pelatihan.
+Layanan FastAPI untuk prediksi tayangan TikTok yang dipakai NobNob. Model regresi memperkirakan jumlah tayangan. Model klasifikasi memperkirakan probabilitas sebuah video masuk kelas views tinggi.
+
+Model yang disertakan adalah regresi `20261205-1441` dan klasifikasi `20261206-0430`. Notebook di repo mendokumentasikan pelatihan regresi versi sebelumnya.
 
 ## Menjalankan secara lokal
 
@@ -26,12 +28,22 @@ AI_PREDICTION_BASE_URL=http://127.0.0.1:8000
 AI_PREDICTION_API_KEY=<key-local-yang-sama>
 ~~~
 
-Adapter NobNob memanggil POST /predict-views-enriched. Aplikasi web mengambil histori akun dan mengubah estimasi tayangan menjadi label performa. API model tetap mengembalikan hasil inferensi sesuai kontrak yang dipakai adapter.
+Adapter NobNob memanggil `POST /predict-views-enriched`. Request lama dengan tiga rasio historis tetap berlaku. Endpoint ini juga menerima `riwayat_video` yang berisi `views`, `likes`, `comments`, dan `shares`. Jika rasio dan riwayat kosong, model menggunakan rasio global dari data training. Isi ketiga rasio sekaligus jika ingin memasukkannya secara manual.
 
-Untuk deployment, jalankan API model sebagai layanan terpisah dan gunakan URL layanan tersebut sebagai AI_PREDICTION_BASE_URL pada environment server NobNob. Sertakan model_prediksi_views.pkl dan model_metadata.json bersama aplikasi. Jika port 8000 masih dipakai proses model lama, hentikan proses lama sebelum menjalankan layanan ini pada port tersebut.
+Respons enriched tetap memuat `features_used`, `factors`, `caption_safety`, `llm_context`, `model_version`, dan `input_hash`. Model 20261205-1441 juga menghasilkan label `potensi_relatif` dan rentang empiris dari galat data uji. Artefak baru menyediakan `grouped_permutation_importance` pada `GET /feature-importance`. Field persentase dan faktor lokal tetap tersedia dan kosong bila artefak model tidak menyediakan metrik tersebut.
+
+`POST /predict-high-views` menerima durasi, jam, hari, dan caption opsional. Opsi histori sama dengan endpoint enriched. Respons memuat probabilitas, kelas prediksi, dan definisi views tinggi dari data training. `GET /high-views-model-info` menampilkan ambang keputusan dan metrik evaluasi klasifikasi.
+
+Untuk deployment, jalankan API sebagai layanan terpisah dan gunakan URL layanan sebagai `AI_PREDICTION_BASE_URL` di environment server NobNob. Dockerfile menjalankan kedua model di port 7860. Untuk pengaturan tanpa Docker, sertakan kedua model `.pkl` dan berkas metadata masing-masing bersama aplikasi. Variabel `MODEL_PATH` dan `META_PATH` memilih artefak regresi, sedangkan `HIGH_MODEL_PATH` dan `HIGH_META_PATH` memilih artefak klasifikasi.
 
 ## Otorisasi API
 
-`/predict-views`, `/predict-views-enriched`, dan `/feature-importance` memerlukan header `Authorization: Bearer <key>`. Key kosong atau salah pada request menghasilkan 401. Jika environment server belum berisi key, endpoint tersebut menghasilkan 503. `/health` tetap publik dan hanya menunjukkan status pemuatan model.
+Endpoint prediksi dan informasi model memerlukan header `Authorization: Bearer <key>`. Key kosong atau salah pada request menghasilkan 401. Jika environment server belum berisi key, endpoint tersebut menghasilkan 503. `/health` tetap publik dan menunjukkan status pemuatan model regresi.
 
 Buat key acak 32 byte sekali dan isi `AI_PREDICTION_API_KEY` dengan nilai yang sama di Environment Variables project Vercel model dan project web NobNob. Deploy ulang model dan web setelah variabel tersedia. Simpan key di environment server.
+
+## Pengujian
+
+```sh
+uv run --no-project --python 3.13 --with-requirements requirements.txt --with pytest --with httpx python -m pytest
+```

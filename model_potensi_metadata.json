@@ -1,0 +1,81 @@
+{
+  "version": "20261206-0430",
+  "model_name": "XGBoost (tanpa penanganan) (hasil tuning)",
+  "algorithm": "XGBoost",
+  "class_imbalance_handling": "tanpa penanganan",
+  "decision_threshold_note": "Ambang disetel pada validation untuk memaksimalkan F1.",
+  "decision_threshold": 0.3006835877895355,
+  "tuned": true,
+  "hyperparameters": {
+    "colsample_bytree": 0.9010984903770198,
+    "gamma": 0,
+    "learning_rate": 0.020640148115522096,
+    "max_depth": 3,
+    "min_child_weight": 1,
+    "n_estimators": 600,
+    "reg_lambda": 3.1523004608239886,
+    "subsample": 0.6056319290860338
+  },
+  "high_views_definition": {
+    "persentil": 75,
+    "views_minimum": 522.0,
+    "referensi": "data training"
+  },
+  "class_balance": {
+    "Jumlah baris": {
+      "Train": 19192.0,
+      "Validation": 4804.0,
+      "Test": 6004.0
+    },
+    "Kelas tinggi (1)": {
+      "Train": 4803.0,
+      "Validation": 1224.0,
+      "Test": 1568.0
+    },
+    "Kelas tidak tinggi (0)": {
+      "Train": 14389.0,
+      "Validation": 3580.0,
+      "Test": 4436.0
+    },
+    "Proporsi kelas tinggi (%)": {
+      "Train": 25.026052521884118,
+      "Validation": 25.47876769358868,
+      "Test": 26.11592271818787
+    }
+  },
+  "metrics_test": {
+    "PR_AUC": 0.4572334342751039,
+    "ROC_AUC": 0.6889409872379971,
+    "F1": 0.47875428873053577,
+    "Precision": 0.4083746060333183,
+    "Recall": 0.5784438775510204,
+    "F1@0.5": 0.2920395666509656,
+    "P@10%": 0.5483333333333333,
+    "Lift@10%": 2.0996130952380954
+  },
+  "features": [
+    "durasi_detik",
+    "jam_upload",
+    "hari_upload",
+    "jumlah_hashtag",
+    "historical_like_rate",
+    "historical_comment_rate",
+    "historical_share_rate",
+    "caption"
+  ],
+  "feature_set": "F2 F1 + caption (TF-IDF/SVD)",
+  "caption_representation": "TF-IDF + TruncatedSVD dilatih dari nol pada data training (bukan model pretrained)",
+  "default_historical_rates": {
+    "like": 0.042432273369582885,
+    "comment": 0.0013908115014086655,
+    "share": 0.003432146878036102
+  },
+  "versions": {
+    "python": "3.13.18",
+    "pandas": "2.2.3",
+    "numpy": "2.4.6",
+    "sklearn": "1.6.1",
+    "xgboost": "3.4.1",
+    "joblib": "1.6.0"
+  }
+}

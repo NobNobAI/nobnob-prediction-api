@@ -8,6 +8,7 @@ import json
 import os
 from contextlib import asynccontextmanager
 from hmac import compare_digest
+from math import expm1
 from pathlib import Path
 from typing import Optional
 
@@ -18,21 +19,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
+from high_views import load_high_views, router as high_views_router
+from prediction_inputs import FEATURE_COLS, HistoryInput, history_response, resolve_history
 from safety import CaptionSafetyAnalyzer
 
 APP_DIR = Path(__file__).resolve().parent
 MODEL_PATH = Path(os.environ["MODEL_PATH"]) if os.getenv("MODEL_PATH") else APP_DIR / "model_prediksi_views.pkl"
 META_PATH = Path(os.environ["META_PATH"]) if os.getenv("META_PATH") else APP_DIR / "model_metadata.json"
-
-FEATURE_COLS = [
-    "durasi_detik",
-    "jam_upload",
-    "hari_upload",
-    "jumlah_hashtag",
-    "historical_like_rate",
-    "historical_comment_rate",
-    "historical_share_rate",
-]
 
 FEATURE_LABELS_ID = {
     "durasi_detik": "durasi video",
@@ -46,6 +39,12 @@ FEATURE_LABELS_ID = {
 
 STATE = {"model": None, "metadata": {}, "safety": None}
 
+LIMITATIONS = [
+    "Estimasi dipengaruhi keterbatasan fitur model. Algoritma dan tren TikTok juga memengaruhi views.",
+    "Rentang estimasi berasal dari galat pada data uji. Hasil satu video dapat berada di luar rentang.",
+    "Label potensi bersifat relatif terhadap sebaran prediksi pada data uji.",
+    "Dataset tidak memiliki creator_id. Histori akun pada training memakai proksi dari nama sound.",
+]
 
 PREDICTION_EXAMPLE = {
     "durasi_detik": 30,
@@ -71,6 +70,7 @@ class PredictViewsRequest(BaseModel):
     historical_like_rate: float = Field(..., ge=0.0, le=1.0, description="Rasio Likes / Views terdahulu (0.00-1.00)")
     historical_comment_rate: float = Field(..., ge=0.0, le=1.0, description="Rasio Comments / Views terdahulu (0.00-1.00)")
     historical_share_rate: float = Field(..., ge=0.0, le=1.0, description="Rasio Shares / Views terdahulu (0.00-1.00)")
+    caption: Optional[str] = Field(default=None, max_length=4000, description="Teks untuk fitur caption model")
 
 
 class PredictViewsResponse(BaseModel):
@@ -79,15 +79,45 @@ class PredictViewsResponse(BaseModel):
     mae_margin: str
 
 
-class PredictViewsEnrichedRequest(BaseModel):
+class PredictViewsEnrichedRequest(HistoryInput):
     caption: Optional[str] = Field(default=None, max_length=4000, description="Opsional: teks caption untuk ekstraksi # & cek brand safety")
     durasi_detik: int = Field(..., ge=10, le=180)
     jam_upload: int = Field(..., ge=0, le=23)
     hari_upload: int = Field(..., ge=0, le=6)
     jumlah_hashtag: Optional[int] = Field(default=None, ge=0, le=15, description="Otomatis dihitung dari caption jika kosong")
-    historical_like_rate: float = Field(..., ge=0.0, le=1.0)
-    historical_comment_rate: float = Field(..., ge=0.0, le=1.0)
-    historical_share_rate: float = Field(..., ge=0.0, le=1.0)
+
+
+def _predict_raw(model, features: dict, caption: str | None) -> float:
+    if isinstance(model, dict):
+        row = pd.DataFrame([{**features, "caption": caption or ""}], columns=[*FEATURE_COLS, "caption"])
+        return float(model["pipeline"].predict(row)[0])
+    row = pd.DataFrame([features], columns=FEATURE_COLS)
+    return float(model.predict(row)[0])
+
+
+def _view_count(raw: float, log_target: bool) -> float:
+    return max(0.0, expm1(raw) if log_target else raw)
+
+
+def _estimate_range(raw: float, estimate: int, mae: int, metadata: dict, log_target: bool) -> dict:
+    q10, q90 = metadata.get("residual_log_q10"), metadata.get("residual_log_q90")
+    if log_target and q10 is not None and q90 is not None:
+        bounds = sorted(round(_view_count(raw + quantile, True)) for quantile in (q10, q90))
+        return {
+            "min": bounds[0],
+            "max": bounds[1],
+            "keterangan": "Rentang empiris 10%–90% dari galat data uji pada skala log.",
+        }
+    return {"min": max(0, estimate - mae), "max": estimate + mae}
+
+
+def _relative_potential(views: float, metadata: dict) -> str | None:
+    cuts = metadata.get("pred_tercile_cuts")
+    if not cuts:
+        return None
+    if views < cuts[0]:
+        return "rendah"
+    return "sedang" if views < cuts[1] else "tinggi"
 
 
 def _compute_local_factors(feature_dict: dict, metadata: dict, top: int = 3) -> dict:
@@ -115,13 +145,16 @@ def _compute_local_factors(feature_dict: dict, metadata: dict, top: int = 3) -> 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    STATE["model"] = joblib.load(MODEL_PATH) if MODEL_PATH.exists() else None
-    STATE["metadata"] = json.loads(META_PATH.read_text(encoding="utf-8")) if META_PATH.exists() else {}
-    STATE["safety"] = CaptionSafetyAnalyzer()
-    yield
-    STATE["model"] = None
-    STATE["metadata"] = {}
-    STATE["safety"] = None
+    try:
+        STATE["model"] = joblib.load(MODEL_PATH) if MODEL_PATH.exists() else None
+        STATE["metadata"] = json.loads(META_PATH.read_text(encoding="utf-8")) if META_PATH.exists() else {}
+        STATE["safety"] = CaptionSafetyAnalyzer()
+        load_high_views(app)
+        yield
+    finally:
+        STATE.update(model=None, metadata={}, safety=None)
+        app.state.high_views_bundle = None
+        app.state.high_views_metadata = {}
 
 
 app = FastAPI(
@@ -140,6 +173,7 @@ app = FastAPI(
     openapi_tags=[
         {"name": "Prediksi", "description": "Inferensi dasar dan inferensi dengan analisis tambahan."},
         {"name": "Model", "description": "Pemeriksaan pemuatan model dan bobot fitur."},
+        {"name": "Potensi views tinggi", "description": "Probabilitas views tinggi dan informasi model klasifikasi."},
     ],
     lifespan=lifespan,
 )
@@ -169,6 +203,11 @@ def require_prediction_key(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+app.include_router(
+    high_views_router,
+    dependencies=[Depends(require_prediction_key)],
+    responses=PREDICTION_ERRORS,
+)
 
 @app.get("/health", tags=["Model"], summary="Periksa apakah model sudah dimuat")
 def health():
@@ -191,6 +230,7 @@ def feature_importance():
         "status": "success",
         "feature_importance_pct": meta.get("feature_importance_pct", {}),
         "grouped_feature_importance_pct": meta.get("grouped_feature_importance_pct", {}),
+        "grouped_permutation_importance": meta.get("grouped_permutation_importance", []),
     }
 
 
@@ -210,9 +250,8 @@ def predict_views(payload: PredictViewsRequest = Body(openapi_examples={
     if model is None:
         raise HTTPException(status_code=503, detail="Model belum dimuat di server.")
 
-    input_df = pd.DataFrame([payload.model_dump()], columns=FEATURE_COLS)
-    pred = float(model.predict(input_df)[0])
-    estimasi = max(0, int(round(pred)))
+    pred = _predict_raw(model, payload.model_dump(exclude={"caption"}), payload.caption)
+    estimasi = round(_view_count(pred, isinstance(model, dict)))
     mae_margin_int = STATE["metadata"].get("mae_margin_int", 0)
 
     return PredictViewsResponse(
@@ -230,7 +269,7 @@ def predict_views(payload: PredictViewsRequest = Body(openapi_examples={
     responses={
         **PREDICTION_ERRORS,
         200: {
-            "description": "Estimasi tayangan, rentang berbasis MAE, fitur yang digunakan, dan analisis konten.",
+            "description": "Estimasi tayangan, rentang galat model, fitur yang digunakan, dan analisis konten.",
             "content": {"application/json": {"example": {
                 "status": "success",
                 "estimasi_views": 290,
@@ -263,7 +302,7 @@ def predict_views_enriched(payload: PredictViewsEnrichedRequest = Body(openapi_e
     if model is None:
         raise HTTPException(status_code=503, detail="Model belum dimuat di server.")
 
-    raw_dict = payload.model_dump()
+    raw_dict = payload.model_dump(exclude={"riwayat_video"} if payload.riwayat_video is None else None)
     input_hash = hashlib.sha256(
         json.dumps(raw_dict, sort_keys=True, default=str).encode()
     ).hexdigest()[:16]
@@ -273,23 +312,27 @@ def predict_views_enriched(payload: PredictViewsEnrichedRequest = Body(openapi_e
     if n_hashtags is None:
         n_hashtags = min(caption.count("#"), 15) if isinstance(caption, str) else 0
 
+    meta = STATE["metadata"]
+    warnings = []
+    rates, source = resolve_history(payload, meta, warnings)
     features = {
         "durasi_detik": raw_dict["durasi_detik"],
         "jam_upload": raw_dict["jam_upload"],
         "hari_upload": raw_dict["hari_upload"],
         "jumlah_hashtag": n_hashtags,
-        "historical_like_rate": raw_dict["historical_like_rate"],
-        "historical_comment_rate": raw_dict["historical_comment_rate"],
-        "historical_share_rate": raw_dict["historical_share_rate"],
+        **rates,
     }
 
-    input_df = pd.DataFrame([features], columns=FEATURE_COLS)
-    estimasi = max(0, int(round(float(model.predict(input_df)[0]))))
-    meta = STATE["metadata"]
+    raw_prediction = _predict_raw(model, features, caption)
+    log_target = isinstance(model, dict)
+    views = _view_count(raw_prediction, log_target)
+    estimasi = round(views)
     mae_margin_int = meta.get("mae_margin_int", 0)
+    interval = _estimate_range(raw_prediction, estimasi, mae_margin_int, meta, log_target)
+    potential = _relative_potential(views, meta)
+    history = history_response(rates, source)
 
-    warnings = []
-    if not meta.get("model_reliable", True):
+    if not meta.get("model_reliable_vs_baseline", meta.get("model_reliable", True)):
         warnings.append("Model belum mengalahkan baseline median pada evaluasi terakhir; anggap estimasi sebagai petunjuk kasar.")
 
     safety_res = None
@@ -317,18 +360,31 @@ def predict_views_enriched(payload: PredictViewsEnrichedRequest = Body(openapi_e
         "status": "success",
         "estimasi_views": estimasi,
         "mae_margin": f"±{mae_margin_int}",
-        "rentang_estimasi": {
-            "min": max(0, estimasi - mae_margin_int),
-            "max": estimasi + mae_margin_int,
-        },
+        "rentang_estimasi": interval,
         "features_used": features,
         "factors": factors,
         "caption_safety": safety_res,
+        "potensi_relatif": potential,
+        "jumlah_hashtag_dipakai": n_hashtags,
+        "history": history,
         "warnings": warnings,
         "llm_context": {
             "global_feature_importance_pct": meta.get("grouped_feature_importance_pct", {}),
             "local_factors": factors,
             "brand_safe": safety_res["brand_safe"] if safety_res else None,
+            "ringkasan_input": {
+                **{key: features[key] for key in FEATURE_COLS[:4]},
+                "caption": caption or "",
+                "histori": history,
+            },
+            "hasil_model": {
+                "estimasi_views": estimasi,
+                "rentang_estimasi": interval,
+                "potensi_relatif": potential,
+            },
+            "kontribusi_kelompok_fitur": meta.get("grouped_permutation_importance", []),
+            "metrik_model_test": meta.get("metrics_test"),
+            "batasan": LIMITATIONS if log_target else [],
         },
         "model_version": meta.get("version"),
         "input_hash": input_hash,
