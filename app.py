@@ -46,7 +46,7 @@ LIMITATIONS = [
     "Dataset tidak memiliki creator_id. Histori akun pada training memakai proksi dari nama sound.",
 ]
 
-PREDICTION_EXAMPLE = {
+PREDICTION_FEATURE_EXAMPLE = {
     "durasi_detik": 30,
     "jam_upload": 18,
     "hari_upload": 4,
@@ -54,6 +54,10 @@ PREDICTION_EXAMPLE = {
     "historical_like_rate": 0.04,
     "historical_comment_rate": 0.005,
     "historical_share_rate": 0.002,
+}
+PREDICTION_REQUEST_EXAMPLE = {
+    **PREDICTION_FEATURE_EXAMPLE,
+    "caption": "Nasi krawu enak untuk makan siang #kuliner #umkm",
 }
 
 PREDICTION_ERRORS = {
@@ -80,7 +84,7 @@ class PredictViewsResponse(BaseModel):
 
 
 class PredictViewsEnrichedRequest(HistoryInput):
-    caption: Optional[str] = Field(default=None, max_length=4000, description="Opsional: teks caption untuk ekstraksi # & cek brand safety")
+    caption: Optional[str] = Field(default=None, max_length=4000, description="Teks opsional untuk prediksi, penghitungan hashtag, dan pemeriksaan caption")
     durasi_detik: int = Field(..., ge=10, le=180)
     jam_upload: int = Field(..., ge=0, le=23)
     hari_upload: int = Field(..., ge=0, le=6)
@@ -243,7 +247,7 @@ def feature_importance():
     responses=PREDICTION_ERRORS,
 )
 def predict_views(payload: PredictViewsRequest = Body(openapi_examples={
-    "konten_kuliner": {"summary": "Rencana unggah video kuliner", "value": PREDICTION_EXAMPLE},
+    "konten_kuliner": {"summary": "Rencana unggah video kuliner", "value": PREDICTION_REQUEST_EXAMPLE},
 })):
     """Kembalikan estimasi tayangan dan margin galat rata-rata absolut (MAE)."""
     model = STATE["model"]
@@ -275,7 +279,7 @@ def predict_views(payload: PredictViewsRequest = Body(openapi_examples={
                 "estimasi_views": 290,
                 "mae_margin": "±147",
                 "rentang_estimasi": {"min": 143, "max": 437},
-                "features_used": PREDICTION_EXAMPLE,
+                "features_used": PREDICTION_FEATURE_EXAMPLE,
                 "factors": {"meningkatkan_views": [], "menurunkan_views": []},
                 "caption_safety": None,
                 "warnings": [],
@@ -291,9 +295,9 @@ def predict_views(payload: PredictViewsRequest = Body(openapi_examples={
     },
 )
 def predict_views_enriched(payload: PredictViewsEnrichedRequest = Body(openapi_examples={
-    "konten_kuliner": {"summary": "Rencana unggah video kuliner", "value": PREDICTION_EXAMPLE},
+    "konten_kuliner": {"summary": "Rencana unggah video kuliner", "value": PREDICTION_REQUEST_EXAMPLE},
 })):
-    """Endpoint yang digunakan NobNob. Tambahkan caption untuk pemeriksaan teks.
+    """Endpoint yang digunakan NobNob. Caption opsional dipakai untuk prediksi dan pemeriksaan teks.
 
     Jam menggunakan WIB. Hari menggunakan kode 0 untuk Senin sampai 6 untuk Minggu.
     Untuk rasio historis, masukkan desimal seperti 0.04 untuk 4%.
