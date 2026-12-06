@@ -2,7 +2,9 @@ fastapi>=0.111.0
 uvicorn>=0.30.0
 pydantic>=2.7.0
 scikit-learn==1.6.1
-xgboost==3.4.1
+# Linux deployments use CPU inference and can omit NVIDIA CUDA dependencies.
+xgboost-cpu==3.4.1; sys_platform == "linux"
+xgboost==3.4.1; sys_platform != "linux"
 pandas==2.2.3
 numpy==2.4.6
 scipy==1.16.3
