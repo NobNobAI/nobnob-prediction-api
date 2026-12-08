@@ -1,0 +1,6 @@
+.env*
+.pytest_cache/
+.ipynb_checkpoints/
+*.ipynb
+test_api.py
+Dockerfile

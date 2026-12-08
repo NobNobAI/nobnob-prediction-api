@@ -117,3 +117,18 @@ async def test_model_information_and_classifier(client, headers):
     assert 0 <= body["probabilitas_views_tinggi"] <= 1
     assert body["kelas_prediksi"] in {"tinggi", "tidak_tinggi"}
     assert body["history"]["sumber"] == "manual_dari_pengguna"
+
+
+async def test_classifier_uses_five_latest_positive_view_counts(client, headers):
+    values = [0, 820000, 1250000, 2400000, 970000, 1800000, 9000000]
+    videos = [{"views": views, "likes": 0, "comments": 0, "shares": 0} for views in values]
+    response = await client.post(
+        "/predict-high-views",
+        headers=headers,
+        json={**BASE, **RATES, "riwayat_video": videos},
+    )
+    assert response.status_code == 200
+    history = response.json()["history"]
+    assert history["sumber"] == "manual_dari_pengguna"
+    assert history["historical_median_views"] == 1250000
+    assert history["historical_median_views_used"] is True

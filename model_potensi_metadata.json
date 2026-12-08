@@ -1,57 +1,57 @@
 {
-  "version": "20261206-0430",
+  "version": "20261208-1621",
   "model_name": "XGBoost (tanpa penanganan) (hasil tuning)",
   "algorithm": "XGBoost",
   "class_imbalance_handling": "tanpa penanganan",
   "decision_threshold_note": "Ambang disetel pada validation untuk memaksimalkan F1.",
-  "decision_threshold": 0.3006835877895355,
+  "decision_threshold": 0.3096846342086792,
   "tuned": true,
   "hyperparameters": {
-    "colsample_bytree": 0.9010984903770198,
-    "gamma": 0,
-    "learning_rate": 0.020640148115522096,
+    "colsample_bytree": 0.5994212020444025,
+    "gamma": 1.0,
+    "learning_rate": 0.08688722543681436,
     "max_depth": 3,
-    "min_child_weight": 1,
-    "n_estimators": 600,
-    "reg_lambda": 3.1523004608239886,
-    "subsample": 0.6056319290860338
+    "min_child_weight": 5,
+    "n_estimators": 200,
+    "reg_lambda": 37.47636046852143,
+    "subsample": 0.8604308102007778
   },
   "high_views_definition": {
     "persentil": 75,
-    "views_minimum": 522.0,
+    "views_minimum": 536.0,
     "referensi": "data training"
   },
   "class_balance": {
     "Jumlah baris": {
-      "Train": 19192.0,
-      "Validation": 4804.0,
-      "Test": 6004.0
+      "Train": 19200.0,
+      "Validation": 4800.0,
+      "Test": 6000.0
     },
     "Kelas tinggi (1)": {
-      "Train": 4803.0,
-      "Validation": 1224.0,
-      "Test": 1568.0
+      "Train": 4807.0,
+      "Validation": 1156.0,
+      "Test": 1567.0
     },
     "Kelas tidak tinggi (0)": {
-      "Train": 14389.0,
-      "Validation": 3580.0,
-      "Test": 4436.0
+      "Train": 14393.0,
+      "Validation": 3644.0,
+      "Test": 4433.0
     },
     "Proporsi kelas tinggi (%)": {
-      "Train": 25.026052521884118,
-      "Validation": 25.47876769358868,
-      "Test": 26.11592271818787
+      "Train": 25.036458333333332,
+      "Validation": 24.083333333333336,
+      "Test": 26.116666666666667
     }
   },
   "metrics_test": {
-    "PR_AUC": 0.4572334342751039,
-    "ROC_AUC": 0.6889409872379971,
-    "F1": 0.47875428873053577,
-    "Precision": 0.4083746060333183,
-    "Recall": 0.5784438775510204,
-    "F1@0.5": 0.2920395666509656,
-    "P@10%": 0.5483333333333333,
-    "Lift@10%": 2.0996130952380954
+    "PR_AUC": 0.5855970715406565,
+    "ROC_AUC": 0.7552968677369114,
+    "F1": 0.5317220543806647,
+    "Precision": 0.5048766494549627,
+    "Recall": 0.5615826419910658,
+    "F1@0.5": 0.4533217542336083,
+    "P@10%": 0.7633333333333333,
+    "Lift@10%": 2.9227823867262286
   },
   "features": [
     "durasi_detik",
@@ -61,14 +61,21 @@
     "historical_like_rate",
     "historical_comment_rate",
     "historical_share_rate",
-    "caption"
+    "caption",
+    "historical_median_views"
   ],
-  "feature_set": "F2 F1 + caption (TF-IDF/SVD)",
+  "feature_set": "F2 F1 + caption (TF-IDF/SVD) + median views historis",
+  "historical_views_feature": {
+    "name": "historical_median_views",
+    "aggregation": "median",
+    "max_videos": 5,
+    "missing": "imputasi median dari data pelatihan"
+  },
   "caption_representation": "TF-IDF + TruncatedSVD dilatih dari nol pada data training (bukan model pretrained)",
   "default_historical_rates": {
-    "like": 0.042432273369582885,
-    "comment": 0.0013908115014086655,
-    "share": 0.003432146878036102
+    "like": 0.04243227358819822,
+    "comment": 0.0013908114535128803,
+    "share": 0.003432147599776261
   },
   "versions": {
     "python": "3.13.18",
