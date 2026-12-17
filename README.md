@@ -117,6 +117,8 @@ Model yang disertakan sekarang memakai tambahan median views historis dan evalua
 
 ## Cara menggunakan hasil Data Science
 
+[Kamus data dan kontrak API](docs/kamus-data-dan-kontrak-api.md) mendokumentasikan kolom Parquet, fitur kedua artefak, validasi payload, serta contoh respons yang diuji lokal.
+
 **Untuk tim AI Engineer:** buka [Notebook Filtering Data](https://colab.research.google.com/drive/1lJAC5Bs7RApeO0P5_l1EY1uxZITcE03L#scrollTo=42adb36a), jalankan dengan akses ke dataset sumber, lalu ekspor `ID_filtered_2025_2026.parquet`. Pasang path Parquet pada bagian pemuatan dataset di [Notebook Main Quest](https://colab.research.google.com/drive/1smflvUi_gjWZrKN4WRc9vKvmxUTT0PNX) atau [Notebook Side Quest](https://colab.research.google.com/drive/1_SE2CIh955EIbsHjHlUhnVf50S8KNKvm).
 
 **Untuk tim Full-Stack:** buka [Swagger](https://nobnob-prediction-api.vercel.app/docs), pilih **Authorize**, masukkan API key dari kanal tim, lalu pilih **Try it out** pada endpoint yang diperlukan. Swagger menambahkan skema Bearer secara otomatis. Contoh di bawah memakai data sintetis.
@@ -127,7 +129,7 @@ Model yang disertakan sekarang memakai tambahan median views historis dan evalua
 | `caption` | Opsional. Maksimum 4.000 karakter pada `/predict-views-enriched` dan 2.200 pada `/predict-high-views`, sesuai OpenAPI yang diperiksa. |
 | `jumlah_hashtag` | Opsional pada endpoint enriched dan classifier, 0–15. Server dapat menghitung dari caption ketika tidak dikirim. |
 | `riwayat_video` | Opsional, hingga 500 item. Setiap item memuat `views`, `likes`, `comments`, dan `shares` berupa bilangan bulat nonnegatif. Untuk classifier, urutkan video dari terbaru ke terlama. |
-| Tiga rasio histori | Isi `historical_like_rate`, `historical_comment_rate`, dan `historical_share_rate` sekaligus pada skala 0–1 jika memasukkannya manual. Classifier tetap membutuhkan daftar video untuk menghitung median views historis. |
+| Tiga rasio histori | Isi `historical_like_rate`, `historical_comment_rate`, dan `historical_share_rate` sekaligus pada skala 0–1 jika memasukkannya manual. Untuk menghitung median views historis, classifier memakai daftar video. Jika tidak tersedia, pipeline mengimputasi nilai tersebut dari data pelatihan. |
 
 ### Main Quest — meninjau satu draf
 
