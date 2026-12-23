@@ -23,7 +23,7 @@ Tim memakai subset Indonesia periode 2025–2026 dari [TikTok Videos SEA](https:
 3. Bentuk fitur durasi, jam dan hari unggah, jumlah hashtag, rasio suka, komentar dan bagikan per tayangan, serta caption. F2 memakai TF-IDF dan TruncatedSVD 64 dimensi. Classifier terkini menambahkan median views historis dari maksimal lima video sebelumnya dengan views positif.
 4. Bagi data secara kronologis. Artefak regresi terkini mencatat 30.000 sampel dengan proporsi 64%/16%/20%. Classifier terkini memakai 19.200 data latih, 4.800 validasi, dan 6.000 uji. Eksperimen regresi dalam lampiran Rizky memakai 50.000 sampel, yaitu 31.976 latih, 8.007 validasi, dan 10.017 uji.
 
-Rujukan proses tersedia di [Notebook Filtering Data](https://colab.research.google.com/drive/1lJAC5Bs7RApeO0P5_l1EY1uxZITcE03L#scrollTo=42adb36a), [Notebook Main Quest](https://colab.research.google.com/drive/1smflvUi_gjWZrKN4WRc9vKvmxUTT0PNX), dan [Notebook Side Quest](https://colab.research.google.com/drive/1_SE2CIh955EIbsHjHlUhnVf50S8KNKvm).
+Rujukan proses tersedia di [Notebook Filtering Data](https://colab.research.google.com/drive/1lJAC5Bs7RApeO0P5_l1EY1uxZITcE03L#scrollTo=42adb36a), [Notebook Main Quest](https://colab.research.google.com/drive/1X3dhTL7vc2hdYOG7PxRVrhP4okmTBrhb#scrollTo=f5283cf7), dan [Notebook Side Quest](https://colab.research.google.com/drive/1_SE2CIh955EIbsHjHlUhnVf50S8KNKvm).
 
 | Kebutuhan | Pustaka atau layanan |
 | --- | --- |
@@ -98,7 +98,7 @@ Eksperimen Rizky membandingkan Ridge, Random Forest, dan XGBoost pada tiga set f
 | F1 numerik + histori proksi akun | Ridge | 1.0481 | 0.1818 | 0.6397 | 7,145.7 | 151,997.6 | -0.0021 | — |
 | — | Baseline median | 1.0561 | — | 0.5000 | 7,147.7 | 152,000.9 | -0.0021 | — |
 
-Pada eksperimen yang sama, pengacakan caption menaikkan `MAE_log` sebesar 0,0682. Durasi dan hashtag menyusul sebesar 0,0248. Detail kontribusi fitur tersedia di [Notebook Main Quest, bagian Analisis Model](https://colab.research.google.com/drive/1smflvUi_gjWZrKN4WRc9vKvmxUTT0PNX).
+Pada eksperimen yang sama, pengacakan caption menaikkan `MAE_log` sebesar 0,0682. Durasi dan hashtag menyusul sebesar 0,0248. Detail kontribusi fitur tersedia di [Notebook Main Quest, bagian Analisis Model](https://colab.research.google.com/drive/1X3dhTL7vc2hdYOG7PxRVrhP4okmTBrhb#scrollTo=f5283cf7).
 
 ### Side Quest — eksperimen awal penyeimbangan kelas dan tuning
 
@@ -119,7 +119,7 @@ Model yang disertakan sekarang memakai tambahan median views historis dan evalua
 
 [Kamus data dan kontrak API](docs/kamus-data-dan-kontrak-api.md) mendokumentasikan kolom Parquet, fitur kedua artefak, validasi payload, serta contoh respons yang diuji lokal.
 
-**Untuk tim AI Engineer:** buka [Notebook Filtering Data](https://colab.research.google.com/drive/1lJAC5Bs7RApeO0P5_l1EY1uxZITcE03L#scrollTo=42adb36a), jalankan dengan akses ke dataset sumber, lalu ekspor `ID_filtered_2025_2026.parquet`. Pasang path Parquet pada bagian pemuatan dataset di [Notebook Main Quest](https://colab.research.google.com/drive/1smflvUi_gjWZrKN4WRc9vKvmxUTT0PNX) atau [Notebook Side Quest](https://colab.research.google.com/drive/1_SE2CIh955EIbsHjHlUhnVf50S8KNKvm).
+**Untuk tim AI Engineer:** buka [Notebook Filtering Data](https://colab.research.google.com/drive/1lJAC5Bs7RApeO0P5_l1EY1uxZITcE03L#scrollTo=42adb36a), jalankan dengan akses ke dataset sumber, lalu ekspor `ID_filtered_2025_2026.parquet`. Pasang path Parquet pada bagian pemuatan dataset di [Notebook Main Quest](https://colab.research.google.com/drive/1X3dhTL7vc2hdYOG7PxRVrhP4okmTBrhb#scrollTo=f5283cf7) atau [Notebook Side Quest](https://colab.research.google.com/drive/1_SE2CIh955EIbsHjHlUhnVf50S8KNKvm).
 
 **Untuk tim Full-Stack:** buka [Swagger](https://nobnob-prediction-api.vercel.app/docs), pilih **Authorize**, masukkan API key dari kanal tim, lalu pilih **Try it out** pada endpoint yang diperlukan. Swagger menambahkan skema Bearer secara otomatis. Contoh di bawah memakai data sintetis.
 
@@ -163,7 +163,7 @@ Ringkasan respons yang tercatat di Colab:
 }
 ```
 
-[Request dan output Main Quest](https://colab.research.google.com/drive/1smflvUi_gjWZrKN4WRc9vKvmxUTT0PNX#scrollTo=e72928e3)
+[Request dan output Main Quest](https://colab.research.google.com/drive/1X3dhTL7vc2hdYOG7PxRVrhP4okmTBrhb#scrollTo=f5283cf7#scrollTo=e72928e3)
 
 Tiga video pada contoh cukup untuk memperlihatkan respons API pada notebook. Jika aplikasi memiliki kurang dari 10 video yang memenuhi syarat, UI menjelaskan bahwa histori belum cukup untuk label relatif. Pengguna tetap bisa menyimpan atau menjadwalkan draf.
 
@@ -209,7 +209,7 @@ AI Studio adalah fitur generatif dalam aplikasi web. Pengguna menyiapkan penyedi
 
 | Bukti | Hasil atau cakupan |
 | --- | --- |
-| [TestClient Main Quest di Colab](https://colab.research.google.com/drive/1smflvUi_gjWZrKN4WRc9vKvmxUTT0PNX#scrollTo=c481c42d) | Output notebook mencatat 9 tes lulus pada run tersebut. Contoh respons Main Quest di atas berasal dari notebook. |
+| [TestClient Main Quest di Colab](https://colab.research.google.com/drive/1X3dhTL7vc2hdYOG7PxRVrhP4okmTBrhb#scrollTo=f5283cf7#scrollTo=c481c42d) | Output notebook mencatat 9 tes lulus pada run tersebut. Contoh respons Main Quest di atas berasal dari notebook. |
 | [Skrip uji Side Quest](https://colab.research.google.com/drive/1_SE2CIh955EIbsHjHlUhnVf50S8KNKvm#scrollTo=7c8c1b9c) | Menguji rentang probabilitas, sumber histori manual, penghitungan hashtag, dan fallback histori. README lampiran mencatat 6 lulus dan 1 dilewati pada eksperimen lama; uji gabungan dilewati karena modul Main Quest belum tersedia di folder uji saat itu. |
 | [OpenAPI produksi](https://nobnob-prediction-api.vercel.app/openapi.json) | Skema publik memuat kedua endpoint. Contoh request dalam README ini dapat dipakai untuk pemeriksaan berautentikasi, tetapi angka respons notebook tidak dijadikan bukti hasil deployment. |
 | [Integrasi web NobNob](https://github.com/NobNobAI/nobnob-ai/blob/040596547f0f9a9d5ff2f590d8d0e15ea660946a/docs/features/ai-studio-agents.md) | Menjelaskan penggunaan prediksi dan persetujuan usulan Post. Pengujian menyeluruh dengan akun UMKM dan versi artefak yang aktif perlu didokumentasikan tersendiri. |
